@@ -1049,6 +1049,7 @@ async function applyAuth(session){
     await loadTasks();
     render();
     bootKB();
+    openTaskFromHash();
   } else {
     if(window.KB && KB.isOpen()) KB.close();
     KB_READY = false;
@@ -1823,6 +1824,15 @@ function openTask(id){
   const t = state.tasks.find(x=>x.id===id); if(!t) return;
   openTaskModal(t, false);
 }
+// Odkaz z e-mailu: …/#ukol/<id> otevře rovnou detail úkolu
+function openTaskFromHash(){
+  const m = location.hash.match(/^#ukol\/([\w-]+)$/); if(!m || !ME) return;
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+  const id = decodeURIComponent(m[1]);
+  if(state.tasks.some(x=>x.id===id)){ if(!overlay.classList.contains('show')) openTask(id); }
+  else setCloud('⚠ úkol z odkazu nevidíš nebo už neexistuje');
+}
+window.addEventListener('hashchange', openTaskFromHash);
 function openNewTask(colId, title){
   openTaskModal({id:uid(), title:title||'', col:colId, tags:[], due:'', hard:false, note:'', done:false, attachments:[], created:Date.now()}, true);
 }
