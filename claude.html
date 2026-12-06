@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rozpracované v Claudu</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F3F3F1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F3F1; --side:#ECECE9; --card:#FFFFFF; --card2:#FAFAF8; --line:#DEDED9; --line2:#CFCFC9;
+  --text:#18191B; --tx2:#545860; --muted:#6E727A; --accent:#F2B544; --accent-ink:#141518; --accent-tx:#94600B; --accent-soft:rgba(242,181,68,.22);
+  --green:#2F9E63; --green-bg:rgba(47,158,99,.12); --orange:#C77712; --orange-bg:rgba(242,163,92,.18); --red:#C93A30; --red-bg:rgba(220,38,38,.10);
+  --blue:#3866C4; --blue-bg:rgba(56,102,196,.11); --grey-bg:rgba(110,114,122,.12);
+  --input:#FFFFFF; --hover:#E4E4E0; --overlay:rgba(20,21,24,.35); --shadow:0 1px 2px rgba(0,0,0,.05);
+  --font:'Geist',system-ui,-apple-system,"Segoe UI",sans-serif; --mono:'Geist Mono',ui-monospace,monospace;
+}
+body.dark{
+  --bg:#0E0F11; --side:#121316; --card:#1C1E22; --card2:#212429; --line:#2A2D33; --line2:#3A3E45;
+  --text:#EDEEF0; --tx2:#A6AAB1; --muted:#868B94; --accent-tx:#F2C062; --accent-soft:rgba(242,181,68,.16);
+  --green:#5CC98A; --green-bg:rgba(92,201,138,.13); --orange:#F2A35C; --orange-bg:rgba(242,163,92,.15); --red:#F2766B; --red-bg:rgba(242,118,107,.15);
+  --blue:#7FA4EE; --blue-bg:rgba(127,164,238,.14); --grey-bg:rgba(166,170,177,.12);
+  --input:#111214; --hover:#1A1C20; --overlay:rgba(5,6,8,.6); --shadow:none;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased; min-height:100vh;}
+button,input,select,textarea{font-family:inherit; color:inherit; font-size:inherit;}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+a{color:var(--accent-tx);}
+.mono{font-family:var(--mono); font-feature-settings:"tnum";}
+.wrap{max-width:1180px; margin:0 auto; padding:20px 16px 80px;}
+
+/* header */
+.top{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px;}
+.logo{width:28px; height:28px; border-radius:8px; background:var(--accent); color:var(--accent-ink); display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex:none;}
+.top h1{font-size:18px; font-weight:600; letter-spacing:-.01em;}
+.top .sub{color:var(--muted); font-size:13px;}
+.sub{color:var(--muted); font-size:13px;}
+.spacer{flex:1;}
+.btn{height:34px; padding:0 14px; border:1px solid var(--line2); border-radius:8px; background:var(--card); cursor:pointer; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; text-decoration:none; color:var(--text);}
+.btn:hover{border-color:var(--text);}
+.btn.pri{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600;}
+.btn.ghost{background:transparent; border-color:transparent; color:var(--tx2);}
+.btn.ghost:hover{color:var(--text); background:var(--hover);}
+.btn.sm{height:28px; padding:0 10px; font-size:12px;}
+.btn.danger{color:var(--red);}
+.btn:disabled{opacity:.5; cursor:default;}
+
+/* stats = filtry */
+.stats{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:14px;}
+.stat{background:var(--card); border:1px solid var(--line); border-left:4px solid var(--line2); border-radius:12px; padding:11px 14px; text-align:left; cursor:pointer;}
+.stat:hover{border-color:var(--line2);}
+.stat b{display:block; font-size:22px; font-weight:600; font-family:var(--mono); line-height:1.2;}
+.stat span{color:var(--muted); font-size:12.5px;}
+.stat.on{background:var(--card2); box-shadow:inset 0 0 0 1.5px var(--text);}
+.stat.s-nezarazeno{border-left-color:var(--accent);} .stat.s-rozpracovano{border-left-color:var(--green);} .stat.s-ceka{border-left-color:var(--blue);}
+.stat.s-odlozeno{border-left-color:var(--muted);} .stat.s-hotovo{border-left-color:var(--line2); border-left-style:dashed;}
+
+/* toolbar */
+.bar{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:16px;}
+.bar input[type=search]{flex:1; min-width:180px;}
+.bar select{width:auto; min-width:150px;}
+textarea,input[type=text],input[type=search],input[type=email],input[type=date],input[type=password],select{width:100%; background:var(--input); border:1px solid var(--line2); border-radius:8px; padding:8px 10px; font-size:14px; color:var(--text);}
+textarea{resize:vertical; min-height:60px; line-height:1.45;}
+body.dark input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1) brightness(1.6);}
+
+/* sekce */
+.sect{display:flex; align-items:baseline; gap:8px; margin:22px 0 8px; cursor:default;}
+.sect h2{font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--tx2);}
+.sect .n{font-family:var(--mono); font-size:12px; color:var(--muted);}
+.sect .hint{font-size:12.5px; color:var(--muted);}
+details.fold > summary{list-style:none; cursor:pointer;}
+details.fold > summary::-webkit-details-marker{display:none;}
+details.fold > summary h2::before{content:'▸ '; color:var(--muted);}
+details.fold[open] > summary h2::before{content:'▾ ';}
+
+/* řádek tématu */
+.list{display:flex; flex-direction:column; gap:8px;}
+.item{background:var(--card); border:1px solid var(--line); border-left:4px solid var(--line2); border-radius:12px; padding:12px 14px; display:grid; grid-template-columns:minmax(0,2.1fr) minmax(0,3fr) auto; gap:14px; align-items:start; box-shadow:var(--shadow);}
+.item.s-nezarazeno{border-left-color:var(--accent);} .item.s-rozpracovano{border-left-color:var(--green);} .item.s-ceka{border-left-color:var(--blue);}
+.item.s-odlozeno{border-left-color:var(--muted);} .item.s-hotovo{border-left-style:dashed; opacity:.78;}
+.item h3{font-size:14.5px; font-weight:600; letter-spacing:-.01em; line-height:1.3; cursor:pointer;}
+.item h3:hover{text-decoration:underline; text-decoration-color:var(--line2);}
+.meta{color:var(--muted); font-size:12px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:4px;}
+.pill{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:500; padding:1px 8px; border-radius:999px; white-space:nowrap; background:var(--grey-bg); color:var(--tx2);}
+.pill.acc{background:var(--accent-soft); color:var(--accent-tx);}
+.pill.red{background:var(--red-bg); color:var(--red);} .pill.orange{background:var(--orange-bg); color:var(--orange);}
+.pill.blue{background:var(--blue-bg); color:var(--blue);} .pill.green{background:var(--green-bg); color:var(--green);}
+.step{font-size:13.5px; color:var(--text); white-space:pre-wrap; word-break:break-word; border-radius:6px; padding:2px 4px; margin:-2px -4px; cursor:text; min-height:22px;}
+.step:hover{background:var(--hover);}
+.step.empty{color:var(--muted); font-style:italic;}
+.step-lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:2px; display:flex; gap:6px; align-items:center;}
+.step-edit{display:flex; flex-direction:column; gap:6px;}
+.step-edit .acts{display:flex; gap:6px;}
+.side{display:flex; flex-direction:column; gap:6px; align-items:flex-end; min-width:150px;}
+.side select{width:150px; padding:5px 8px; font-size:13px;}
+.due{font-size:12px; font-family:var(--mono);}
+.due.over{color:var(--red); font-weight:600;} .due.soon{color:var(--orange); font-weight:600;}
+.quick{grid-column:1 / -1; display:flex; gap:6px; flex-wrap:wrap; padding-top:8px; border-top:1px dashed var(--line); align-items:center;}
+.quick .lbl{font-size:12px; color:var(--muted); margin-right:4px;}
+.chg{grid-column:1 / -1; background:var(--accent-soft); border-radius:8px; padding:7px 10px; font-size:12.5px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+.chg span{flex:1; min-width:200px;}
+
+.empty-state{background:var(--card); border:1px dashed var(--line2); border-radius:12px; padding:22px; text-align:center; color:var(--tx2); font-size:13px;}
+
+/* modal */
+.ov{position:fixed; inset:0; background:var(--overlay); display:none; align-items:flex-start; justify-content:center; padding:5vh 12px; z-index:50; overflow-y:auto;}
+.ov.show{display:flex;}
+.modal{background:var(--bg); border:1px solid var(--line); border-radius:14px; width:100%; max-width:640px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.25);}
+.modal .mh{display:flex; align-items:center; gap:10px; margin-bottom:12px;}
+.modal .mh h2{font-size:16px; font-weight:600; flex:1;}
+.form{display:flex; flex-direction:column; gap:12px;}
+.form label{display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--tx2); font-weight:500;}
+.form .hint{font-weight:400; color:var(--muted); font-size:12px;}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.mf{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px;}
+.src{font-size:12px; color:var(--muted); font-family:var(--mono); word-break:break-all;}
+
+.login{max-width:380px; margin:10vh auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px;}
+.login h2{font-size:17px; margin-bottom:4px;}
+.login p{color:var(--muted); font-size:13px; margin-bottom:14px;}
+#toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:var(--bg); padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:.2s; pointer-events:none; z-index:80; max-width:90vw;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+.err{color:var(--red); font-size:13px;}
+
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .stat{padding:9px 10px;} .stat b{font-size:18px;}
+  .item{grid-template-columns:1fr; gap:8px;}
+  .side{flex-direction:row; align-items:center; justify-content:space-between; min-width:0;}
+  .side select{width:auto; flex:1; max-width:200px;}
+  .row2{grid-template-columns:1fr;}
+  .top h1{font-size:16px;}
+  .bar select{flex:1;}
+}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"><p class="sub" style="padding:40px 0">Načítám…</p></div>
+
+<div class="ov" id="ov"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Rozpracované v Claudu – přehled témat z práce s Claudem (todomk)
+   - téma = věc, která se táhne přes víc chatů v Claudu; stav a další krok
+   - stavy: nezařazeno (návrh z Claudovy paměti) → rozpracováno / čeká / odloženo / hotovo
+   - ranní úloha „Rozpracované v Claudu“ přidává nová témata z paměti jako nezařazená
+     a u uzavřených/odložených označí, když se v paměti něco změnilo
+   Data: Supabase tabulka cl_topics (každý vidí jen svoje řádky)
+   ===================================================================== */
+const SUPABASE_URL = 'https://ymjedsrhsbkiipnpfwlm.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InltamVkc3Joc2JraWlwbnBmd2xtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNjcwMjYsImV4cCI6MjA5ODc0MzAyNn0.rszr0ZdyWtESBp2KXmLgVnEYNn50c8XMa4x2sSXVQ9o';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const STAVY = {
+  nezarazeno:   { t:'Nezařazeno',   k:'nezařazených', pill:'acc' },
+  rozpracovano: { t:'Rozpracováno', k:'rozpracováno', pill:'green' },
+  ceka:         { t:'Čeká',         k:'čeká',         pill:'blue' },
+  odlozeno:     { t:'Odloženo',     k:'odloženo',     pill:'' },
+  hotovo:       { t:'Hotovo',       k:'hotovo',       pill:'' },
+};
+const ORDER = ['nezarazeno','rozpracovano','ceka','odlozeno','hotovo'];
+const OBLASTI = ['Westprint','Westwork','Eintopf','Nemovitosti','Stackpot','Ostatní'];
+const UI_KEY = 'claude-rozpracovane-ui';
+
+/* téma: převezme tmavý režim z todomk, jinak podle systému */
+(function(){
+  let dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  try{ const s = JSON.parse(localStorage.getItem('milan-ukoly-v1')||'null'); if(s && typeof s.dark==='boolean') dark = s.dark; }catch(e){}
+  document.body.classList.toggle('dark', dark);
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.content = dark ? '#0E0F11' : '#F3F3F1';
+})();
+
+function todayISO(){ const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Prague'})); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(iso, n){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function daysBetween(a, b){ return Math.round((new Date(b+'T12:00:00') - new Date(a+'T12:00:00'))/86400000); }
+const DAYS = ['ne','po','út','st','čt','pá','so'];
+function fmtD(iso, withDay){ if(!iso) return ''; const d=new Date(String(iso).slice(0,10)+'T12:00:00'); return (withDay?DAYS[d.getDay()]+' ':'')+d.getDate()+'. '+(d.getMonth()+1)+'.'; }
+function ago(ts){
+  if(!ts) return ''; const n = daysBetween(String(ts).slice(0,10), todayISO());
+  if(n<=0) return 'dnes'; if(n===1) return 'včera'; if(n<5) return 'před '+n+' dny'; return 'před '+n+' dny';
+}
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'), 2600); }
+function loadUI(){ try{ return JSON.parse(localStorage.getItem(UI_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function saveUI(){ try{ localStorage.setItem(UI_KEY, JSON.stringify({ oblast:S.oblast, open:S.open })); }catch(e){} }
+
+const ui0 = loadUI();
+let S = { rows:[], filter:null, q:'', oblast: ui0.oblast||'', open: ui0.open||{}, editing:null, email:'' };
+
+/* ---------------- data ---------------- */
+async function load(){
+  const { data, error } = await sb.from('cl_topics').select('*').order('updated_at', { ascending:false });
+  if(error) throw error;
+  S.rows = data || [];
+}
+async function patch(id, vals, msg){
+  const r = S.rows.find(x=>x.id===id); if(!r) return;
+  const before = Object.assign({}, r);
+  Object.assign(r, vals); render();
+  const { data, error } = await sb.from('cl_topics').update(vals).eq('id', id).select().single();
+  if(error){ Object.assign(r, before); render(); toast('Nepovedlo se uložit: '+error.message); return false; }
+  Object.assign(r, data); render(); if(msg) toast(msg); return true;
+}
+async function insert(vals){
+  const { data, error } = await sb.from('cl_topics').insert(vals).select().single();
+  if(error){ toast('Nepovedlo se uložit: '+error.message); return null; }
+  S.rows.unshift(data); render(); toast('Téma přidáno'); return data;
+}
+async function remove(id){
+  const { error } = await sb.from('cl_topics').delete().eq('id', id);
+  if(error){ toast('Nepovedlo se smazat: '+error.message); return; }
+  S.rows = S.rows.filter(x=>x.id!==id); render(); toast('Smazáno');
+}
+
+/* změna stavu s rozumnými výchozími hodnotami */
+function setStav(id, stav){
+  const r = S.rows.find(x=>x.id===id); if(!r || r.stav===stav) return;
+  const vals = { stav, zmena_v_pameti:false };
+  if(stav==='odlozeno') vals.odlozeno_do = addDays(todayISO(), 7);
+  if(stav==='ceka' && !r.ceka_na){ const kdo = prompt('Na koho / co se čeká? (klidně nech prázdné)', ''); if(kdo===null) return; if(kdo.trim()) vals.ceka_na = kdo.trim(); }
+  const msg = stav==='odlozeno' ? 'Odloženo do '+fmtD(vals.odlozeno_do,true)+' – datum změníš v detailu' : STAVY[stav].t;
+  patch(id, vals, msg);
+}
+
+/* ---------------- výpočty ---------------- */
+function matches(r){
+  if(S.oblast && r.oblast!==S.oblast) return false;
+  if(S.q){
+    const q = S.q.toLowerCase();
+    const hay = [r.title, r.dalsi_krok, r.poznamka, r.ceka_na, r.claude_projekt, r.oblast].join(' ').toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+  return true;
+}
+function dueInfo(r){
+  if(!r.termin || r.stav==='hotovo') return null;
+  const n = daysBetween(todayISO(), r.termin);
+  if(n<0) return { cls:'over', t:'po termínu '+fmtD(r.termin) };
+  if(n===0) return { cls:'over', t:'dnes' };
+  if(n<=3) return { cls:'soon', t:'do '+fmtD(r.termin,true) };
+  return { cls:'', t:'do '+fmtD(r.termin) };
+}
+function sortRows(a, b){
+  const da = a.termin && a.stav!=='hotovo' ? a.termin : '9999', db = b.termin && b.stav!=='hotovo' ? b.termin : '9999';
+  if(da!==db) return da < db ? -1 : 1;
+  if(a.zmena_v_pameti!==b.zmena_v_pameti) return a.zmena_v_pameti ? -1 : 1;
+  return String(b.updated_at).localeCompare(String(a.updated_at));
+}
+function odlozenoVyprselo(r){ return r.stav==='odlozeno' && r.odlozeno_do && r.odlozeno_do <= todayISO(); }
+
+/* ---------------- render ---------------- */
+function render(){
+  const app = $('#app');
+  const all = S.rows.filter(matches);
+  const cnt = k => all.filter(r=>r.stav===k).length;
+  const oblasti = [...new Set(OBLASTI.concat(S.rows.map(r=>r.oblast).filter(Boolean)))];
+  const focusQ = document.activeElement && document.activeElement.id==='q';
+  const caret = focusQ ? document.activeElement.selectionStart : null;
+
+  app.innerHTML = `
+    <div class="top">
+      <span class="logo">C</span>
+      <div><h1>Rozpracované v Claudu</h1><div class="sub">Témata, která se táhnou přes víc chatů · stav a další krok</div></div>
+      <span class="spacer"></span>
+      <button class="btn pri" id="addBtn" type="button">+ Nové téma</button>
+      <a class="btn ghost" href="./">← Úkoly</a>
+    </div>
+    <div class="stats" role="group" aria-label="Filtr podle stavu">
+      ${ORDER.map(k=>`<button type="button" class="stat s-${k} ${S.filter===k?'on':''}" data-f="${k}" aria-pressed="${S.filter===k}"><b>${cnt(k)}</b><span>${STAVY[k].t.toLowerCase()}</span></button>`).join('')}
+    </div>
+    <div class="bar">
+      <input type="search" id="q" placeholder="Hledat v tématech, krocích, poznámkách…" value="${esc(S.q)}" aria-label="Hledat">
+      <select id="obl" aria-label="Oblast"><option value="">Všechny oblasti</option>${oblasti.map(o=>`<option ${S.oblast===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+      ${S.filter ? `<button class="btn ghost sm" id="clearF" type="button">Zrušit filtr stavu ✕</button>` : ''}
+    </div>
+    <div id="sections"></div>`;
+
+  const parts = [];
+  const show = k => !S.filter || S.filter===k;
+  /* uzavřené/odložené, které se vrátily (změna v paměti nebo vypršel odklad) – nahoru, ať nezapadnou ve sbalené sekci */
+  const isBack = r => (r.stav==='hotovo' || r.stav==='odlozeno') && (r.zmena_v_pameti || odlozenoVyprselo(r));
+  const back = S.filter ? [] : all.filter(isBack).sort(sortRows);
+  if(back.length) parts.push(section('zpet', back, 'Uzavřené nebo odložené, které si zaslouží pohled.'));
+  if(show('nezarazeno')){
+    const rows = all.filter(r=>r.stav==='nezarazeno').sort(sortRows);
+    if(rows.length || S.filter==='nezarazeno') parts.push(section('nezarazeno', rows, 'Claude je našel v paměti. Roztřiď je jedním klikem – nebo smaž, co tě nezajímá.'));
+  }
+  if(show('rozpracovano')) parts.push(section('rozpracovano', all.filter(r=>r.stav==='rozpracovano').sort(sortRows), ''));
+  if(show('ceka')) parts.push(section('ceka', all.filter(r=>r.stav==='ceka').sort(sortRows), 'Míček je na druhé straně – klient, banka, kolega.'));
+  if(show('odlozeno')) parts.push(section('odlozeno', all.filter(r=>r.stav==='odlozeno' && !back.includes(r)).sort((a,b)=>String(a.odlozeno_do||'9999').localeCompare(String(b.odlozeno_do||'9999'))), '', !S.filter));
+  if(show('hotovo')){
+    const lim = addDays(todayISO(), -45);
+    const rows = all.filter(r=>r.stav==='hotovo' && !back.includes(r) && (S.filter==='hotovo' || String(r.stav_od).slice(0,10) >= lim)).sort((a,b)=>String(b.stav_od).localeCompare(String(a.stav_od)));
+    parts.push(section('hotovo', rows, S.filter==='hotovo' ? '' : 'Za posledních 45 dní.', !S.filter));
+  }
+  $('#sections').innerHTML = S.rows.length ? parts.join('') : `<div class="empty-state" style="margin-top:20px">Zatím tu nic není. Přidej první téma, nebo počkej na ranní běh, který doplní témata z Claudovy paměti.</div>`;
+
+  wire();
+  if(focusQ){ const q=$('#q'); q.focus(); try{ q.setSelectionRange(caret, caret); }catch(e){} }
+}
+
+function section(k, rows, hint, foldable){
+  const head = `<h2>${k==='zpet' ? 'Znovu na stole' : STAVY[k].t}</h2><span class="n">${rows.length}</span>${hint?`<span class="hint">· ${esc(hint)}</span>`:''}`;
+  const body = rows.length ? `<div class="list">${rows.map(item).join('')}</div>` : `<div class="empty-state">Nic tu není.</div>`;
+  if(foldable){
+    const open = S.open[k] ? 'open' : '';
+    return `<details class="fold" data-fold="${k}" ${open}><summary class="sect">${head}</summary>${body}</details>`;
+  }
+  return `<div class="sect">${head}</div>${body}`;
+}
+
+function item(r){
+  const d = dueInfo(r);
+  const editing = S.editing===r.id;
+  const meta = [
+    `<span class="pill">${esc(r.oblast||'—')}</span>`,
+    r.claude_projekt ? `<span class="pill acc" title="Projekt v Claudu">⌂ ${esc(r.claude_projekt)}</span>` : '',
+    r.stav==='ceka' && r.ceka_na ? `<span class="pill blue">čeká na: ${esc(r.ceka_na)}</span>` : '',
+    r.stav==='ceka' || r.stav==='rozpracovano' ? `<span>${STAVY[r.stav].t.toLowerCase()} ${ago(r.stav_od)}</span>` : '',
+    r.stav==='odlozeno' && r.odlozeno_do ? (odlozenoVyprselo(r) ? `<span class="pill orange">odklad vypršel ${fmtD(r.odlozeno_do)}</span>` : `<span>odloženo do ${fmtD(r.odlozeno_do,true)}</span>`) : '',
+    r.stav==='hotovo' ? `<span>uzavřeno ${fmtD(r.stav_od)}</span>` : '',
+  ].filter(Boolean).join('');
+  const stepHtml = editing
+    ? `<div class="step-edit"><textarea id="se-${r.id}" rows="2" placeholder="Co je další krok? Jedna věta.">${esc(r.dalsi_krok||'')}</textarea>
+         <div class="acts"><button class="btn sm pri" data-save-step="${r.id}" type="button">Uložit</button><button class="btn sm ghost" data-cancel-step type="button">Zrušit</button><span class="sub" style="font-size:12px">Enter uloží · Shift+Enter nový řádek</span></div></div>`
+    : `<div class="step ${r.dalsi_krok?'':'empty'}" data-step="${r.id}" tabindex="0" role="button" aria-label="Upravit další krok">${esc(r.dalsi_krok || 'Doplň další krok…')}</div>`;
+  const quick = r.stav==='nezarazeno' ? `<div class="quick"><span class="lbl">Zařadit:</span>
+      <button class="btn sm" data-set="rozpracovano" data-id="${r.id}" type="button">Rozpracováno</button>
+      <button class="btn sm" data-set="ceka" data-id="${r.id}" type="button">Čeká</button>
+      <button class="btn sm" data-set="odlozeno" data-id="${r.id}" type="button">Odložit o týden</button>
+      <button class="btn sm" data-set="hotovo" data-id="${r.id}" type="button">Hotovo</button>
+      <span class="spacer"></span>
+      <button class="btn sm ghost danger" data-del="${r.id}" type="button">Smazat</button></div>` : '';
+  const exp = !r.zmena_v_pameti && odlozenoVyprselo(r) ? `<div class="chg"><span><b>Odklad vypršel ${fmtD(r.odlozeno_do)}</b> – Vrátit se k tomu?</span>
+      <button class="btn sm" data-set="rozpracovano" data-id="${r.id}" type="button">Rozpracovat</button>
+      <button class="btn sm ghost" data-snooze="${r.id}" type="button">Odložit o další týden</button>
+      <button class="btn sm ghost" data-set="hotovo" data-id="${r.id}" type="button">Zahodit (hotovo)</button></div>` : '';
+  const chg = r.zmena_v_pameti ? `<div class="chg"><span><b>V Claudu se téma znovu objevilo</b>${r.zmena_text?': '+esc(r.zmena_text):' – paměť se změnila po uzavření/odložení.'}</span>
+      <button class="btn sm" data-set="rozpracovano" data-id="${r.id}" type="button">Otevřít znovu</button>
+      <button class="btn sm ghost" data-ack="${r.id}" type="button">Nechat ${esc(STAVY[r.stav].t.toLowerCase())}</button></div>` : '';
+  return `<article class="item s-${r.stav}" data-id="${r.id}">
+    <div><h3 data-open="${r.id}" tabindex="0" role="button">${esc(r.title)}</h3><div class="meta">${meta}</div></div>
+    <div><div class="step-lbl">Další krok ${r.krok_navrh && r.dalsi_krok ? '<span class="pill acc" title="Navrhl Claude z paměti – uprav ho">návrh</span>':''}</div>${stepHtml}</div>
+    <div class="side">
+      <select data-stav="${r.id}" aria-label="Stav">${ORDER.map(k=>`<option value="${k}" ${r.stav===k?'selected':''}>${STAVY[k].t}</option>`).join('')}</select>
+      ${d ? `<span class="due ${d.cls}">${esc(d.t)}</span>` : ''}
+    </div>
+    ${chg}${exp}${quick}
+  </article>`;
+}
+
+function wire(){
+  $$('.stat').forEach(b=>b.onclick=()=>{ S.filter = S.filter===b.dataset.f ? null : b.dataset.f; render(); });
+  const cf=$('#clearF'); if(cf) cf.onclick=()=>{ S.filter=null; render(); };
+  $('#q').oninput = e=>{ S.q = e.target.value; clearTimeout(wire._t); wire._t=setTimeout(render, 120); };
+  $('#obl').onchange = e=>{ S.oblast = e.target.value; saveUI(); render(); };
+  $('#addBtn').onclick = ()=>openDetail(null);
+  $$('details.fold').forEach(d=>d.addEventListener('toggle', ()=>{ S.open[d.dataset.fold] = d.open; saveUI(); }));
+  $$('[data-stav]').forEach(s=>s.onchange=()=>setStav(s.dataset.stav, s.value));
+  $$('[data-set]').forEach(b=>b.onclick=()=>setStav(b.dataset.id, b.dataset.set));
+  $$('[data-snooze]').forEach(b=>b.onclick=()=>{ const d=addDays(todayISO(),7); patch(b.dataset.snooze, { odlozeno_do:d }, 'Odloženo do '+fmtD(d,true)); });
+  $$('[data-ack]').forEach(b=>b.onclick=()=>patch(b.dataset.ack, { zmena_v_pameti:false, zmena_text:null }, 'Beru na vědomí'));
+  $$('[data-del]').forEach(b=>b.onclick=()=>{ if(confirm('Smazat téma? Ranní běh ho z paměti znovu nenabídne, dokud se v Claudu nezmění.')) remove(b.dataset.del); });
+  $$('[data-open]').forEach(h=>{ h.onclick=()=>openDetail(h.dataset.open); h.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); openDetail(h.dataset.open); } }; });
+  $$('[data-step]').forEach(el=>{
+    const go=()=>{ S.editing=el.dataset.step; render(); const t=$('#se-'+S.editing); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } };
+    el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } };
+  });
+  $$('[data-cancel-step]').forEach(b=>b.onclick=()=>{ S.editing=null; render(); });
+  $$('[data-save-step]').forEach(b=>b.onclick=()=>saveStep(b.dataset.saveStep));
+  if(S.editing){
+    const t=$('#se-'+S.editing);
+    if(t) t.onkeydown=e=>{
+      if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); saveStep(S.editing); }
+      if(e.key==='Escape'){ e.stopPropagation(); S.editing=null; render(); }
+    };
+  }
+}
+function saveStep(id){
+  const t=$('#se-'+id); if(!t) return;
+  const v=t.value.trim(); S.editing=null;
+  const r=S.rows.find(x=>x.id===id);
+  if(r && v===(r.dalsi_krok||'')){ render(); return; }
+  patch(id, { dalsi_krok: v||null, krok_navrh:false }, 'Další krok uložen');
+}
+
+/* ---------------- detail / nové téma ---------------- */
+function openModal(html){ $('#modal').innerHTML=html; $('#ov').classList.add('show'); $$('[data-close]',$('#modal')).forEach(b=>b.onclick=closeModal); }
+function closeModal(){ $('#ov').classList.remove('show'); }
+$('#ov').addEventListener('click', e=>{ if(e.target.id==='ov') closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#ov').classList.contains('show')) closeModal(); });
+
+function continuePrompt(r){
+  let t = 'Navážeme na téma „'+r.title+'“.';
+  if(r.dalsi_krok) t += ' Další krok: '+r.dalsi_krok+'.';
+  if(r.stav==='ceka' && r.ceka_na) t += ' Čekalo se na: '+r.ceka_na+'.';
+  t += ' Dohledej si předchozí chaty k tomuhle tématu.';
+  return t;
+}
+
+function openDetail(id){
+  const r = id ? S.rows.find(x=>x.id===id) : null;
+  const v = r || { title:'', oblast:S.oblast||'Westprint', claude_projekt:'', stav:'rozpracovano', ceka_na:'', dalsi_krok:'', termin:'', odlozeno_do:'', poznamka:'' };
+  const oblasti = [...new Set(OBLASTI.concat(S.rows.map(x=>x.oblast).filter(Boolean)))];
+  const projekty = [...new Set(S.rows.map(x=>x.claude_projekt).filter(Boolean))].sort();
+  openModal(`
+    <div class="mh"><h2>${r ? 'Téma' : 'Nové téma'}</h2><button class="btn ghost sm" data-close type="button" aria-label="Zavřít">✕</button></div>
+    <form class="form" id="df" autocomplete="off">
+      <label>Název<input type="text" name="title" value="${esc(v.title)}" required placeholder="např. Nový web – texty a přesun hostingu"></label>
+      <div class="row2">
+        <label>Stav<select name="stav">${ORDER.map(k=>`<option value="${k}" ${v.stav===k?'selected':''}>${STAVY[k].t}</option>`).join('')}</select></label>
+        <label>Oblast<input type="text" name="oblast" list="obl-list" value="${esc(v.oblast||'')}"><datalist id="obl-list">${oblasti.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label>
+      </div>
+      <label>Další krok <span class="hint">jedna věta – abys po týdnu věděl, kde jsi skončil</span>
+        <textarea name="dalsi_krok" rows="2">${esc(v.dalsi_krok||'')}</textarea></label>
+      <div class="row2">
+        <label>Termín <span class="hint">volitelně</span><input type="date" name="termin" value="${esc(v.termin||'')}"></label>
+        <label>Čeká na <span class="hint">u stavu Čeká</span><input type="text" name="ceka_na" value="${esc(v.ceka_na||'')}" placeholder="klient, banka, Lukáš…"></label>
+      </div>
+      <div class="row2">
+        <label>Projekt v Claudu <span class="hint">kde v Claudu pokračovat</span><input type="text" name="claude_projekt" list="proj-list" value="${esc(v.claude_projekt||'')}"><datalist id="proj-list">${projekty.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label>
+        <label>Odloženo do <span class="hint">u stavu Odloženo</span><input type="date" name="odlozeno_do" value="${esc(v.odlozeno_do||'')}"></label>
+      </div>
+      <label>Poznámka<textarea name="poznamka" rows="2">${esc(v.poznamka||'')}</textarea></label>
+      ${r && r.memory_path ? `<div class="src">Z Claudovy paměti: ${esc(r.memory_path)}${r.memory_updated?' · změna '+fmtD(r.memory_updated):''}</div>` : ''}
+      <div class="mf">
+        <button class="btn pri" type="submit">${r?'Uložit':'Přidat téma'}</button>
+        ${r ? `<button class="btn" type="button" id="contBtn" title="Zkopíruje zadání a otevře nový chat v Claudu">Pokračovat v Claudu ↗</button>` : ''}
+        <span class="spacer"></span>
+        ${r ? `<button class="btn ghost danger" type="button" id="delBtn">Smazat</button>` : ''}
+      </div>
+      <div class="err" id="derr"></div>
+    </form>`);
+  const f = $('#df');
+  f.title.focus();
+  f.onsubmit = async e=>{
+    e.preventDefault();
+    const fd = new FormData(f);
+    const vals = {
+      title: fd.get('title').trim(), stav: fd.get('stav'), oblast: fd.get('oblast').trim() || 'Ostatní',
+      dalsi_krok: fd.get('dalsi_krok').trim() || null, termin: fd.get('termin') || null, ceka_na: fd.get('ceka_na').trim() || null,
+      claude_projekt: fd.get('claude_projekt').trim() || null, odlozeno_do: fd.get('odlozeno_do') || null, poznamka: fd.get('poznamka').trim() || null,
+    };
+    if(!vals.title){ $('#derr').textContent='Doplň název.'; return; }
+    if(vals.stav==='odlozeno' && !vals.odlozeno_do) vals.odlozeno_do = addDays(todayISO(), 7);
+    if(r){
+      if(vals.dalsi_krok !== (r.dalsi_krok||null)) vals.krok_navrh = false;
+      if(vals.stav !== r.stav) vals.zmena_v_pameti = false;
+      closeModal(); await patch(r.id, vals, 'Uloženo');
+    } else {
+      closeModal(); await insert(Object.assign(vals, { zdroj:'rucne' }));
+    }
+  };
+  const cb = $('#contBtn');
+  if(cb) cb.onclick = async ()=>{
+    const t = continuePrompt(r);
+    try{ await navigator.clipboard.writeText(t); }catch(e){}
+    window.open('https://claude.ai/new?q='+encodeURIComponent(t), '_blank', 'noopener');
+    toast(r.claude_projekt ? 'Zadání zkopírováno – pokud chceš navázat v projektu „'+r.claude_projekt+'“, vlož ho tam' : 'Zadání zkopírováno a otevřeno v Claudu');
+  };
+  const db = $('#delBtn');
+  if(db) db.onclick = ()=>{ if(confirm('Smazat téma „'+r.title+'“?')){ closeModal(); remove(r.id); } };
+}
+
+/* ---------------- přihlášení (stejný účet jako v todomk) ---------------- */
+function renderLogin(msg){
+  $('#app').className='wrap';
+  $('#app').innerHTML = `<form class="login form" id="login" autocomplete="on">
+    <div><h2>Rozpracované v Claudu</h2><p>Přihlas se stejně jako do Úkolů (todomk).</p></div>
+    <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+    <label>Heslo<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">Přihlásit</button>
+    <div class="err" id="lerr">${esc(msg||'')}</div>
+  </form>`;
+  $('#login').onsubmit = async e=>{
+    e.preventDefault(); const f=new FormData(e.target);
+    $('#lerr').textContent='Přihlašuji…';
+    const { error } = await sb.auth.signInWithPassword({ email:f.get('email').trim(), password:f.get('password') });
+    if(error){ $('#lerr').textContent='Chyba: '+error.message; return; }
+    boot();
+  };
+}
+
+async function boot(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ renderLogin(); return; }
+  S.email = session.user.email || '';
+  try{
+    await load();
+    // ?t=<id> otevře rovnou detail tématu (odkaz z ranního mailu)
+    render();
+    const tid = new URLSearchParams(location.search).get('t');
+    if(tid && S.rows.some(r=>r.id===tid)) openDetail(tid);
+  }catch(err){
+    console.error(err);
+    const missing = /cl_topics/.test(err.message||'') && /(does not exist|schema cache|not find)/i.test(err.message||'');
+    $('#app').innerHTML = `<div class="login"><h2>Chyba načítání</h2><p>${missing ? 'V databázi zatím chybí tabulka cl_topics – je potřeba spustit db/2026-12-05_claude_rozpracovane.sql.' : esc(err.message||err)}</p><a class="btn" href="./">← Úkoly</a></div>`;
+  }
+}
+boot();
+</script>
+</body>
+</html>
