@@ -413,6 +413,11 @@ body.dark .note{background:#24221A; border-color:#3F3A22; color:#EDEEF0;}
 .note-actions{display:flex; gap:6px; margin-top:8px; justify-content:flex-end;}
 .note-actions button{border:1px solid rgba(127,127,127,.3); background:transparent; cursor:pointer; font-size:12px; color:inherit; padding:4px 10px; border-radius:6px; font-family:inherit;}
 
+/* levé menu zůstává vidět i nad celoobrazovkovými sekcemi (fokus, přehled, manuál, znalosti) */
+@media (min-width:901px){
+  .screen, #journal, body .kb{left:248px;}
+}
+
 /* ================= MOBIL ================= */
 @media (max-width:900px){
   #side{position:fixed; left:0; top:0; bottom:0; z-index:70; transform:translateX(-100%); transition:transform .18s ease; box-shadow:12px 0 40px rgba(0,0,0,.35);}
@@ -1054,6 +1059,7 @@ async function applyAuth(session){
     render();
     bootKB();
     openTaskFromHash();
+    openViewFromHash();
   } else {
     if(window.KB && KB.isOpen()) KB.close();
     KB_READY = false;
@@ -1231,8 +1237,7 @@ function renderHeader(){
   const qn = open.filter(t=>{ const m=taskMin(t); return m>0 && m<=20; }).length;
   mk(`Rychlovky ≤ 20 min<span class="n">${qn}</span>`, quickOnly, ()=>{ quickOnly=!quickOnly; render(); });
   document.getElementById('hideDoneBtn').classList.toggle('on', !!state.hideDone);
-  document.getElementById('navBoard').classList.toggle('on', !document.getElementById('focusScr').classList.contains('show'));
-  document.getElementById('navFocus').classList.toggle('on', document.getElementById('focusScr').classList.contains('show'));
+  if(typeof markNav==='function') markNav();
 }
 
 function colPref(){ try{ return localStorage.getItem('ukoly-cols')||'auto'; }catch(e){ return 'auto'; } }
@@ -1837,6 +1842,12 @@ function openTaskFromHash(){
   else setCloud('⚠ úkol z odkazu nevidíš nebo už neexistuje');
 }
 window.addEventListener('hashchange', openTaskFromHash);
+/* odkazy z ostatních stránek: ./#fokus, ./#prehled, ./#manual (Znalosti mají #kb v bootKB) */
+function openViewFromHash(){
+  const h = location.hash;
+  if(h==='#fokus') openFocus(); else if(h==='#prehled') openDash(); else if(h==='#manual') openJournal(); else return;
+  history.replaceState(null, '', location.pathname + location.search);
+}
 function openNewTask(colId, title){
   openTaskModal({id:uid(), title:title||'', col:colId, tags:[], due:'', hard:false, note:'', done:false, attachments:[], created:Date.now()}, true);
 }
@@ -2721,6 +2732,23 @@ document.getElementById('importFile').onchange = e=>{
 /* ---------------- navigace, zkratky, mobil ---------------- */
 document.getElementById('navBoard').onclick = ()=>{ closeFocus(); closeSide(); };
 document.getElementById('navFocus').onclick = openFocus;
+/* menu: před otevřením další sekce zavři tu otevřenou, ať se nevrství */
+function closeAllScreens(){
+  ['focusScr','dash','notes','journal'].forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('show'); });
+  if(window.KB && KB_READY && KB.isOpen()) KB.close();
+}
+document.getElementById('side').addEventListener('click', e=>{
+  if(e.target.closest('#navBoard,#navFocus,#dashBtn,#notesBtn,#manualBtn')) closeAllScreens();
+}, true);
+/* zvýraznění aktivní položky menu podle otevřené sekce */
+function markNav(){
+  const open = id => { const el=document.getElementById(id); return !!(el && el.classList.contains('show')); };
+  const kb = !!document.querySelector('.kb.show');
+  const act = open('focusScr') ? 'navFocus' : open('dash') ? 'dashBtn' : open('journal') ? 'manualBtn' : (kb || open('notes')) ? 'notesBtn' : 'navBoard';
+  ['navBoard','navFocus','dashBtn','notesBtn','manualBtn'].forEach(id=>{ const b=document.getElementById(id); if(b) b.classList.toggle('on', id===act); });
+}
+let _navRaf=0;
+new MutationObserver(()=>{ if(!_navRaf) _navRaf=requestAnimationFrame(()=>{ _navRaf=0; markNav(); }); }).observe(document.body, { subtree:true, attributes:true, attributeFilter:['class'] });
 document.getElementById('focusClose').onclick = closeFocus;
 document.getElementById('newTaskBtn').onclick = ()=>{ const c=inboxCol(); if(!c){ alert('Nejdřív přidej sloupec.'); return; } openNewTask(c.id, ''); };
 document.getElementById('sideBtn').onclick = e=>{ e.stopPropagation(); document.body.classList.toggle('side-open'); };
