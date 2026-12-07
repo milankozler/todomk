@@ -908,7 +908,7 @@ function taskToRow(t){
     subs: t.subs||[],
     meta: { tags: t.tags||[], attachments: t.attachments||[], subsOpen: !!t.subsOpen,
             hard: !!t.hard, waitOn: t.waitOn||'', remind: t.remind||'', returned: !!t.returned, cols: colsWithMine(t),
-            st: t.st||{}, rv: t.rv||0, back: t.back||0, pc: t.pc||'' },
+            st: t.st||{}, rv: t.rv||0, back: t.back||0, pc: t.pc||'', ...(t.gm||{}) },
     updated_by: ME ? ME.name : null
   };
 }
@@ -927,6 +927,7 @@ function rowToTask(r){
     tags: m.tags||[], attachments: m.attachments||[], subsOpen: !!m.subsOpen,
     hard: !!m.hard, waitOn: m.waitOn||'', remind: m.remind||'', returned: !!m.returned,
     owner: r.owner, ownerName: r.owner_name||'',
+    gm: m.gmail ? { gmail:m.gmail, gmailKind:m.gmailKind||'', source:m.source||'' } : null, // úkol založený z Gmailu (mail-to-task)
     created: r.created_at ? Date.parse(r.created_at) : Date.now()
   };
 }
