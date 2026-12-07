@@ -783,9 +783,15 @@ function load(){
   }catch(e){}
   const _d=defaultState(); migrate(_d); return _d;
 }
+/* lokální kopie je jen mezipaměť pro rychlý start – data příloh do ní nepatří (jsou v cloudu) */
+function lsWrite(){
+  const noData = (k,v) => (k==='data' && typeof v==='string' && v.startsWith('data:')) ? undefined : v;
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state, noData)); return; }catch(e){}
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(Object.assign({}, state, {tasks:[]}), noData)); }
+  catch(e){ console.warn('Lokální mezipaměť je plná – data jsou v cloudu', e); }
+}
 function save(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-  catch(e){ alert('Nepodařilo se uložit – úložiště prohlížeče je plné. Smaž některé přílohy nebo si stáhni zálohu.'); }
+  lsWrite();
   cloudPush();
   pushTasksSoon();
 }
@@ -819,7 +825,7 @@ async function cloudPull(){
       if(state.manual===undefined) state.manual = DEFAULT_MANUAL;
       if(!Array.isArray(state.journal)) state.journal = [];
       const _mig = migrate(state);
-      try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+      lsWrite();
       if(typeof manualBody!=='undefined' && manualBody) manualBody.innerHTML = state.manual;
       cloudReady = true;
       render(); updateFrogChip();
@@ -2033,12 +2039,17 @@ function openTaskModal(t, isNew){
     const box = $('m_atts'); box.innerHTML='';
     tempAtts.forEach((a,i)=>{
       const w = document.createElement('div'); w.className='att';
-      if(a.type && a.type.startsWith('image/')){
-        const img=document.createElement('img'); img.src=a.data; img.title=a.name; img.alt=a.name;
-        img.onclick=()=>{ $('imgviewImg').src=a.data; $('imgview').classList.add('show'); };
+      if(a.uploading){
+        const l=document.createElement('span'); l.className='fname'; l.textContent='Nahrávám… '+a.name; w.appendChild(l);
+      } else if(a.type && a.type.startsWith('image/')){
+        const img=document.createElement('img'); img.title=a.name; img.alt=a.name;
+        if(a.data) img.src=a.data; else attUrl(a).then(u=>{ if(u) img.src=u; });
+        img.onclick=async()=>{ const u=a.data||await attUrl(a); if(u){ $('imgviewImg').src=u; $('imgview').classList.add('show'); } };
         w.appendChild(img);
       } else {
-        const l=document.createElement('a'); l.className='fname'; l.textContent=a.name; l.href=a.data; l.download=a.name;
+        const l=document.createElement('a'); l.className='fname'; l.textContent=a.name; l.href='#';
+        if(a.data){ l.href=a.data; l.download=a.name; }
+        else l.onclick=async e=>{ e.preventDefault(); const w=window.open('about:blank', '_blank'); const u=await attUrl(a, true); if(u && w) w.location.href=u; else if(w) w.close(); };
         w.appendChild(l);
       }
       const rm=document.createElement('button'); rm.className='rm'; rm.type='button'; rm.textContent='✕'; rm.setAttribute('aria-label','Odebrat přílohu');
@@ -2072,9 +2083,22 @@ function openTaskModal(t, isNew){
 
   const addFiles = files=>{
     for(const f of files){
-      if(f.size > 2_000_000 && !confirm(`Soubor „${f.name}" je větší (${Math.round(f.size/1024)} kB). Úložiště je omezené. Přidat i tak?`)) continue;
+      const name = f.name || 'screenshot.png';
+      if(sb && ME){
+        // soubor jde do cloudového úložiště (bucket prilohy), v úkolu zůstane jen odkaz
+        if(f.size > 25_000_000){ alert(`Soubor „${name}" je větší než 25 MB.`); continue; }
+        const a = {name, type:f.type, size:f.size, uploading:true};
+        tempAtts.push(a); renderAtts();
+        const path = ME.id+'/'+t.id+'/'+uid()+'-'+name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.-]+/g,'_').slice(-80);
+        sb.storage.from('prilohy').upload(path, f, {contentType:f.type||undefined, upsert:false}).then(({error})=>{
+          if(error) throw error;
+          delete a.uploading; a.path = path; markDirty(); renderAtts();
+        }).catch(err=>{ console.warn(err); const i=tempAtts.indexOf(a); if(i>=0) tempAtts.splice(i,1); renderAtts(); alert('Přílohu „'+name+'" se nepodařilo nahrát: '+(err.message||err)); });
+        continue;
+      }
+      if(f.size > 2_000_000 && !confirm(`Soubor „${name}" je větší (${Math.round(f.size/1024)} kB). Bez přihlášení se ukládá jen do prohlížeče. Přidat i tak?`)) continue;
       const r = new FileReader();
-      r.onload = ()=>{ tempAtts.push({name:f.name||'screenshot.png', type:f.type, data:r.result}); markDirty(); renderAtts(); };
+      r.onload = ()=>{ tempAtts.push({name, type:f.type, data:r.result}); markDirty(); renderAtts(); };
       r.readAsDataURL(f);
     }
   };
@@ -2097,7 +2121,8 @@ function openTaskModal(t, isNew){
     t.priority = prio;
     t.assignees = [...assigned];
     t.tags  = [...picked];
-    t.attachments = tempAtts;
+    if(tempAtts.some(a=>a.uploading)){ alert('Počkej, až se dokončí nahrávání příloh.'); return; }
+    t.attachments = tempAtts.map(a=>{ const c=Object.assign({}, a); delete c.uploading; return c; });
     t.subs = tempSubs.filter(x=>x.title);
     t.waitOn = $('m_waiton').value.trim();
     t.remind = $('m_remind').value;
@@ -2733,6 +2758,18 @@ document.getElementById('importFile').onchange = e=>{
 document.getElementById('navBoard').onclick = ()=>{ closeFocus(); closeSide(); };
 document.getElementById('navFocus').onclick = openFocus;
 /* menu: před otevřením další sekce zavři tu otevřenou, ať se nevrství */
+/* podepsaný odkaz na přílohu z cloudového úložiště (platí 1 h) */
+const _attUrlCache = {};
+async function attUrl(a, download){
+  if(a.data) return a.data;
+  if(!sb || !a.path) return '';
+  const k = a.path+(download?'#d':'');
+  const c = _attUrlCache[k]; if(c && c.exp > Date.now()) return c.url;
+  const { data, error } = await sb.storage.from('prilohy').createSignedUrl(a.path, 3600, download ? {download:a.name} : undefined);
+  if(error){ console.warn(error); alert('Přílohu se nepodařilo otevřít: '+error.message); return ''; }
+  _attUrlCache[k] = {url:data.signedUrl, exp:Date.now()+50*60*1000};
+  return data.signedUrl;
+}
 function closeAllScreens(){
   ['focusScr','dash','notes','journal'].forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('show'); });
   if(window.KB && KB_READY && KB.isOpen()) KB.close();
