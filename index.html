@@ -1886,6 +1886,7 @@ function openTaskModal(t, isNew){
       </div>
       <div class="blk">
         <label class="bt" for="m_note">Poznámka</label>
+        ${(()=>{ const m=(t.note||'').match(/https:\/\/mail\.google\.com\/\S+/); return m ? `<a class="sbtn" href="${esc(m[0])}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:6px;text-decoration:none">✉ Otevřít mail v Gmailu</a>` : ''; })()}
         <textarea class="note-area" id="m_note" placeholder="Zadání, kontext, odkazy…">${esc(t.note||'')}</textarea>
       </div>
       ${isNew?'':'<div class="blk" id="m_kb" hidden></div>'}
