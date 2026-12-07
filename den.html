@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Den ON/OFF</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F3F3F1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F3F1; --card:#FFFFFF; --card2:#FAFAF8; --line:#DEDED9; --line2:#CFCFC9;
+  --text:#18191B; --tx2:#545860; --muted:#6E727A; --accent:#F2B544; --accent-ink:#141518; --accent-tx:#94600B; --accent-soft:rgba(242,181,68,.22);
+  --green:#2F9E63; --red:#C93A30; --input:#FFFFFF; --hover:#E4E4E0; --shadow:0 1px 2px rgba(0,0,0,.05);
+  --font:'Geist',system-ui,-apple-system,"Segoe UI",sans-serif; --mono:'Geist Mono',ui-monospace,monospace;
+}
+body.dark{
+  --bg:#0E0F11; --card:#1C1E22; --card2:#212429; --line:#2A2D33; --line2:#3A3E45;
+  --text:#EDEEF0; --tx2:#A6AAB1; --muted:#868B94; --accent-tx:#F2C062; --accent-soft:rgba(242,181,68,.16);
+  --green:#5CC98A; --red:#F2766B; --input:#111214; --hover:#1A1C20; --shadow:none;
+}
+*{box-sizing:border-box; margin:0; padding:0; min-width:0;}
+body{font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased; min-height:100vh; overflow-x:clip;}
+button,input,select,textarea{font-family:inherit; color:inherit; font-size:inherit;}
+button{cursor:pointer;}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.mono{font-family:var(--mono); font-feature-settings:"tnum";}
+.wrap{max-width:1100px; margin:0 auto; padding:20px 16px 80px;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px;}
+.logo{width:28px; height:28px; border-radius:8px; background:var(--accent); color:var(--accent-ink); display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex:none;}
+.top h1{font-size:18px; font-weight:600; letter-spacing:-.01em;}
+.sub{color:var(--muted); font-size:13px;}
+.spacer{flex:1;}
+.btn{height:34px; padding:0 14px; border:1px solid var(--line2); border-radius:8px; background:var(--card); font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; text-decoration:none; color:var(--text);}
+.btn:hover{border-color:var(--text);}
+.btn.pri{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600;}
+.btn.ghost{background:transparent; border-color:transparent; color:var(--tx2);}
+.btn.ghost:hover{color:var(--text); background:var(--hover);}
+.btn:disabled{opacity:.35; cursor:default;}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; box-shadow:var(--shadow);}
+
+/* hlavička dne */
+.dayhead{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; margin-bottom:14px;}
+.dnav{display:flex; align-items:center; gap:6px; margin-bottom:10px;}
+.dnav .btn{width:40px; justify-content:center; padding:0; font-size:17px; height:40px;}
+#dlabel{font-weight:600; font-size:15px; min-width:9em; text-align:center; white-space:nowrap;}
+#status{margin-left:auto; font-size:12px; color:var(--muted); text-align:right;}
+.big{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;}
+.big .num{font-family:var(--mono); font-weight:600; font-size:clamp(52px,10vw,84px); line-height:1; letter-spacing:-.03em;}
+.big .lvl{font-size:17px; font-weight:600;}
+.big .cnt{color:var(--muted); font-size:13px; width:100%;}
+.strip{display:grid; gap:4px; margin-top:12px; height:26px;}
+.strip i{display:block; background:var(--card2); border:1px solid var(--line); border-radius:4px; transition:background .25s;}
+.strip i.on{background:var(--accent); border-color:var(--accent);}
+.strip i.bonus{border-style:dashed;}
+.kpis{display:flex; flex-direction:column; gap:10px;}
+.kpi{display:flex; justify-content:space-between; align-items:baseline; gap:10px; border-bottom:1px solid var(--line); padding-bottom:8px;}
+.kpi:last-of-type{border-bottom:0;}
+.kpi span{color:var(--tx2); font-size:13px;}
+.kpi b{font-family:var(--mono); font-size:22px; font-weight:600; white-space:nowrap;}
+.field{display:flex; align-items:center; gap:12px; margin-top:4px; padding:10px 12px; background:var(--card2); border:1px solid var(--line); border-radius:10px;}
+.tgl{flex:none; width:46px; height:26px; border-radius:13px; border:0; background:var(--line2); position:relative;}
+.tgl::after{content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--card); transition:left .2s;}
+.tgl[aria-pressed=true]{background:var(--accent);}
+.tgl[aria-pressed=true]::after{left:23px;}
+.field p{font-size:12.5px; color:var(--muted);}
+.field strong{display:block; color:var(--text); font-size:13.5px;}
+
+/* návyky */
+.groups{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px; margin-bottom:14px; align-items:start;}
+.grp h2{display:flex; justify-content:space-between; align-items:baseline; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--tx2); margin-bottom:4px;}
+.grp h2 small{font-family:var(--mono); font-size:12px; letter-spacing:0; color:var(--muted);}
+.hb{display:flex; gap:11px; align-items:flex-start; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:10px 2px; min-height:48px;}
+.hb:last-child{border-bottom:0;}
+.hb:hover .box{border-color:var(--text);}
+.box{flex:none; width:22px; height:22px; border:1.5px solid var(--line2); border-radius:6px; display:grid; place-items:center; margin-top:1px; transition:background .15s;}
+.box svg{width:14px; height:14px; opacity:0; fill:none; stroke:var(--accent-ink); stroke-width:3; stroke-linecap:round; stroke-linejoin:round;}
+.hb[aria-pressed=true] .box{background:var(--accent); border-color:var(--accent);}
+.hb[aria-pressed=true] .box svg{opacity:1;}
+.hb .t{font-weight:500; display:block;}
+.hb .s{font-size:12.5px; color:var(--muted); display:block;}
+.tag{font-size:11px; font-weight:500; padding:0 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent-tx); margin-left:6px; white-space:nowrap;}
+
+/* doplňky */
+.extra{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:14px; margin-bottom:22px;}
+.extra h2{font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--tx2); margin-bottom:10px;}
+.chips{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+.chips button{height:38px; min-width:44px; padding:0 12px; border:1px solid var(--line2); border-radius:8px; background:var(--card); font-weight:500;}
+.chips button[aria-pressed=true]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600;}
+.chips input{width:5.5em; height:38px; padding:0 10px; border:1px solid var(--line2); border-radius:8px; background:var(--input); font-size:16px;}
+.hint{font-size:12px; color:var(--muted); margin-top:8px;}
+textarea{width:100%; min-height:80px; background:var(--input); border:1px solid var(--line2); border-radius:8px; padding:8px 10px; font-size:16px; resize:vertical; line-height:1.45;}
+
+/* výsledky */
+.res h2.t{font-size:16px; font-weight:600; margin-bottom:2px;}
+.ins{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:10px; margin:12px 0 14px;}
+.ins div{background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px;}
+.ins b{display:block; font-family:var(--mono); font-size:20px; font-weight:600; white-space:nowrap;}
+.ins span{font-size:12.5px; color:var(--muted);}
+.gwrap{overflow-x:auto;}
+table{border-collapse:collapse; width:100%; font-size:12.5px;}
+th,td{padding:4px 3px; text-align:center; white-space:nowrap;}
+th.h,td.h{text-align:left; white-space:normal; min-width:11em; padding-right:10px;}
+thead th{font-weight:500; color:var(--muted); font-size:11.5px; line-height:1.2;}
+thead th.fd{color:var(--accent-tx);}
+td.c i{display:inline-block; width:16px; height:16px; border-radius:4px; background:var(--card2); border:1px solid var(--line); vertical-align:middle;}
+td.c i.on{background:var(--accent); border-color:var(--accent);}
+td.c i.na{background:none; border:1px dashed var(--line2);}
+td.r{text-align:right; font-family:var(--mono); font-weight:600; padding-left:10px;}
+tr.tot td{border-top:1.5px solid var(--text); font-family:var(--mono); font-weight:600;}
+.empty-state{background:var(--card2); border:1px dashed var(--line2); border-radius:12px; padding:18px; text-align:center; color:var(--tx2); font-size:13px;}
+
+.login{max-width:380px; margin:10vh auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; display:flex; flex-direction:column; gap:12px;}
+.login h2{font-size:17px;} .login p{color:var(--muted); font-size:13px;}
+.login label{display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:var(--tx2); font-weight:500;}
+.login input{width:100%; background:var(--input); border:1px solid var(--line2); border-radius:8px; padding:8px 10px; font-size:16px;}
+.err{color:var(--red); font-size:13px;}
+
+@media (max-width:760px){
+  .dayhead{grid-template-columns:minmax(0,1fr);}
+  .top h1{font-size:16px;}
+  #status{width:100%; text-align:left; margin-left:0;}
+  .dnav{flex-wrap:wrap;}
+}
+</style>
+</head>
+<body>
+<div id="app" class="wrap"><p class="sub" style="padding:40px 0">Načítám…</p></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Den ON/OFF – denní odškrtávání návyků podle knihy Soustředění ON/OFF
+   (Tigchelaar & de Bos). Den v terénu = hluboká práce jen jako bonus.
+   Data: Supabase tabulka dn_days (owner, den, data jsonb) – každý vidí jen svoje.
+   data = { h:{id:true}, f:bool (den v terénu), m:minuty hluboké práce, s:1–5 spokojenost, n:poznámka }
+   ===================================================================== */
+const SUPABASE_URL = 'https://ymjedsrhsbkiipnpfwlm.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InltamVkc3Joc2JraWlwbnBmd2xtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNjcwMjYsImV4cCI6MjA5ODc0MzAyNn0.rszr0ZdyWtESBp2KXmLgVnEYNn50c8XMa4x2sSXVQ9o';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* téma: převezme tmavý režim z todomk, jinak podle systému */
+(function(){
+  let dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  try{ const s = JSON.parse(localStorage.getItem('milan-ukoly-v1')||'null'); if(s && typeof s.dark==='boolean') dark = s.dark; }catch(e){}
+  document.body.classList.toggle('dark', dark);
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.content = dark ? '#0E0F11' : '#F3F3F1';
+})();
+
+const G = [
+ {id:'a', name:'Ráno', items:[
+  {id:'a1', t:'Vysypal jsem hlavu', s:'5 minut, všechno z hlavy do todomk nebo Claudovi'},
+  {id:'a2', t:'Mám 3 hlavní úkoly dne'},
+  {id:'a3', t:'První hodinu bez mailu a sociálních sítí'}]},
+ {id:'b', name:'Hluboká práce · ON', deep:true, items:[
+  {id:'b1', t:'Fokusový blok 60+ minut', s:'jedna věc, kdykoli během dne'},
+  {id:'b2', t:'Blok jsem si předem dal do kalendáře'},
+  {id:'b3', t:'Telefon byl během bloku mimo dohled', s:'mail, WhatsApp a Freelo zavřené'}]},
+ {id:'c', name:'Komunikace', items:[
+  {id:'c1', t:'Mail a chaty jen v dávkách', s:'max 3–4× za den'},
+  {id:'c2', t:'Schránka roztříděná do složek'}]},
+ {id:'d', name:'Podněty a dobíjení · OFF', items:[
+  {id:'d1', t:'Aspoň 2 pauzy bez telefonu'},
+  {id:'d2', t:'Žádné scrollování na útěk', s:'sociální sítě ne jako únik před přemýšlením'},
+  {id:'d3', t:'Odpolední únava: 10 minut ticha nebo ven', s:'místo telefonu, když bolí hlava'},
+  {id:'d4', t:'Kus cesty autem v tichu', s:'bez telefonátů a podcastu', bonus:true}]},
+ {id:'e', name:'Konec dne', items:[
+  {id:'e1', t:'Uzavřel jsem den a mám 3 úkoly na zítřek'},
+  {id:'e2', t:'Večer bez firemního mailu a chatů'}]}
+];
+const H = []; G.forEach(g => g.items.forEach(i => H.push({...i, deep:!!g.deep})));
+const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+const DN = ['Ne','Po','Út','St','Čt','Pá','So'];
+const MN = ['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'];
+const pad = n => String(n).padStart(2,'0');
+const key = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const today = () => key(new Date());
+
+let UID = null, cur = today(), days = {}, dirty = new Set(), timer = null, chain = Promise.resolve(), saved = {};
+const day = k => days[k] || {h:{}, f:false, m:0, s:0, n:''};
+const isBonus = (x, f) => !!(x.bonus || (f && x.deep));
+function score(k){
+  const d = day(k), h = d.h || {}; let core=0, done=0, bonus=0;
+  for(const x of H){ if(isBonus(x, d.f)){ if(h[x.id]) bonus++; } else { core++; if(h[x.id]) done++; } }
+  return {core, done, bonus, pct: core ? Math.round(done/core*100) : 0, deep: !!h.b1, f: !!d.f};
+}
+const logged = k => { const d = days[k]; return !!d && (Object.values(d.h||{}).some(Boolean) || d.m>0 || d.s>0 || (d.n||'').trim()!==''); };
+const level = p => p>=90 ? 'Den ON' : p>=70 ? 'Silný den' : p>=40 ? 'Dobrý den' : p>0 ? 'Rozjezd' : 'Začni prvním křížkem';
+
+/* ---------------- kostra stránky ---------------- */
+function shell(){
+  $('#app').innerHTML = `
+  <div class="top">
+    <span class="logo">ON</span>
+    <div><h1>Den ON/OFF</h1><div class="sub">Návyky podle Soustředění ON/OFF · odškrtávej během dne</div></div>
+    <span class="spacer"></span>
+    <a class="btn ghost" href="./">← Úkoly</a>
+  </div>
+  <div class="dayhead">
+    <div class="card">
+      <div class="dnav">
+        <button class="btn" id="prev" type="button" aria-label="Předchozí den">‹</button>
+        <span id="dlabel"></span>
+        <button class="btn" id="next" type="button" aria-label="Další den">›</button>
+        <button class="btn ghost" id="toToday" type="button">Dnes</button>
+        <span id="status"></span>
+      </div>
+      <div class="big"><span class="num" id="pct">0 %</span><span class="lvl" id="lvl"></span><span class="cnt" id="cnt"></span></div>
+      <div class="strip" id="strip"></div>
+    </div>
+    <div class="card kpis">
+      <div class="kpi"><span>Série dnů s hlubokou prací</span><b id="streak">0</b></div>
+      <div class="kpi"><span>Tento týden s fokusovým blokem</span><b id="wdeep">0</b></div>
+      <div class="kpi"><span>Průměr tohoto týdne</span><b id="wavg">–</b></div>
+      <div class="field">
+        <button class="tgl" id="fbtn" type="button" aria-pressed="false" aria-label="Den v terénu"></button>
+        <p><strong>Den v terénu</strong>Kontrolní den, stavba, cesty. Hluboká práce jen jako bonus.</p>
+      </div>
+    </div>
+  </div>
+  <div class="groups" id="list"></div>
+  <div class="extra">
+    <div class="card"><h2>Minuty hluboké práce</h2>
+      <div class="chips" id="mins"><input id="minIn" type="number" inputmode="numeric" min="0" step="15" aria-label="Minuty hluboké práce"><button type="button" data-m="30">30</button><button type="button" data-m="60">60</button><button type="button" data-m="90">90</button><button type="button" data-m="120">120</button></div>
+      <p class="hint">60 a víc minut odškrtne fokusový blok samo.</p></div>
+    <div class="card"><h2>Spokojenost s pracovním dnem</h2>
+      <div class="chips" id="sat"></div>
+      <p class="hint">1 = frustrace, 5 = odcházím spokojený.</p></div>
+    <div class="card"><h2>Poznámka ke dni</h2>
+      <textarea id="note" placeholder="Co rozbilo blok, co pomohlo, kdy jsi sáhl po telefonu…"></textarea></div>
+  </div>
+  <div class="card res">
+    <h2 class="t">Jak se strategie daří</h2>
+    <div class="sub">Posledních 14 zapsaných dní</div>
+    <div class="ins" id="ins"></div>
+    <div class="gwrap" id="grid"></div>
+  </div>`;
+  bind();
+}
+
+/* ---------------- vykreslení ---------------- */
+function renderTop(){
+  const d = parse(cur), dd = day(cur), s = score(cur), h = dd.h || {};
+  $('#dlabel').textContent = (cur===today() ? 'Dnes, ' : DN[d.getDay()]+' ') + d.getDate()+'. '+MN[d.getMonth()];
+  $('#next').disabled = cur >= today();
+  $('#toToday').style.display = cur===today() ? 'none' : '';
+  $('#pct').textContent = s.pct+' %'; $('#lvl').textContent = level(s.pct);
+  $('#cnt').textContent = s.done+' z '+s.core+' návyků' + (s.bonus ? ' · bonus +'+s.bonus : '');
+  const cells = H.map(x => ({on:!!h[x.id], b:isBonus(x, dd.f)})).sort((a,b) => a.b - b.b);
+  $('#strip').style.gridTemplateColumns = 'repeat('+cells.length+',minmax(0,1fr))';
+  $('#strip').innerHTML = cells.map(c => '<i class="'+(c.on?'on ':'')+(c.b?'bonus':'')+'"></i>').join('');
+  $('#fbtn').setAttribute('aria-pressed', String(!!dd.f));
+  $('#list').innerHTML = G.map(g => {
+    const its = g.items.map(x => ({...x, deep:!!g.deep})), core = its.filter(x => !isBonus(x, dd.f));
+    return '<div class="card grp"><h2>'+g.name+'<small>'+core.filter(x=>h[x.id]).length+'/'+core.length+'</small></h2>'+
+      its.map(x => '<button class="hb" type="button" data-id="'+x.id+'" aria-pressed="'+!!h[x.id]+'"><span class="box">'+CHECK+'</span><span><span class="t">'+x.t+(isBonus(x, dd.f)?'<span class="tag">bonus</span>':'')+'</span>'+(x.s?'<span class="s">'+x.s+'</span>':'')+'</span></button>').join('')+'</div>';
+  }).join('');
+  $('#minIn').value = dd.m ? dd.m : '';
+  document.querySelectorAll('#mins button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === dd.m)));
+  $('#sat').innerHTML = [1,2,3,4,5].map(v => '<button type="button" data-v="'+v+'" aria-pressed="'+(dd.s===v)+'">'+v+'</button>').join('');
+  if(document.activeElement !== $('#note')) $('#note').value = dd.n || '';
+}
+
+function renderStats(){
+  const t = today(), keys = Object.keys(days).filter(logged).sort();
+  let streak = 0;
+  for(let i=keys.length-1; i>=0; i--){ const k=keys[i], s=score(k); if(s.deep) streak++; else if(s.f || k===t) continue; else break; }
+  $('#streak').textContent = streak;
+  const now = parse(t), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay()+6)%7));
+  const wk = keys.filter(k => k >= key(mon) && k <= t);
+  $('#wdeep').textContent = wk.filter(k => score(k).deep).length+' / '+Math.max(wk.length,1);
+  $('#wavg').textContent = wk.length ? Math.round(wk.reduce((a,k) => a+score(k).pct, 0)/wk.length)+' %' : '–';
+  const last = keys.slice(-14);
+  if(!last.length){ $('#ins').innerHTML=''; $('#grid').innerHTML = '<div class="empty-state">Zatím tu nic není. Odškrtni první návyk nahoře a tady začne růst tvoje karta.</div>'; return; }
+  const avg = a => a.length ? a.reduce((x,y) => x+y, 0)/a.length : null;
+  const satD = avg(keys.filter(k => score(k).deep && days[k].s).map(k => days[k].s));
+  const satN = avg(keys.filter(k => !score(k).deep && days[k].s).map(k => days[k].s));
+  const mins = keys.filter(k => days[k].m > 0).map(k => days[k].m);
+  const per = H.map(x => { const el = last.filter(k => !isBonus(x, day(k).f)); const ok = el.filter(k => (day(k).h||{})[x.id]).length; return {x, n:el.length, p: el.length ? Math.round(ok/el.length*100) : null}; });
+  const ranked = per.filter(p => p.n && !p.x.bonus).sort((a,b) => a.p - b.p);
+  const fmt = v => v==null ? '–' : v.toFixed(1).replace('.', ',');
+  $('#ins').innerHTML = [
+    ['Spokojenost s / bez hluboké práce', fmt(satD)+' / '+fmt(satN), satD!=null && satN!=null ? 'průměr 1–5 přes zapsané dny' : 'ukáže se, až budou oba typy dnů ohodnocené'],
+    ['Průměr hluboké práce', mins.length ? Math.round(avg(mins))+' min' : '–', 've dnech, kdy jsi minuty zapsal'],
+    ['Nejslabší návyk', ranked[0] ? ranked[0].p+' %' : '–', ranked[0] ? ranked[0].x.t : ''],
+    ['Nejpevnější návyk', ranked.length ? ranked[ranked.length-1].p+' %' : '–', ranked.length ? ranked[ranked.length-1].x.t : '']
+  ].map(r => '<div><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b><span>'+esc(r[2])+'</span></div>').join('');
+  const head = '<tr><th class="h"></th>'+last.map(k => { const d=parse(k), f=day(k).f; return '<th class="'+(f?'fd':'')+'">'+DN[d.getDay()]+(f?'*':'')+'<br>'+d.getDate()+'.'+(d.getMonth()+1)+'.</th>'; }).join('')+'<th class="r">%</th></tr>';
+  const rows = per.map(p => '<tr><td class="h">'+esc(p.x.t)+(p.x.bonus?' <span class="tag">bonus</span>':'')+'</td>'+
+    last.map(k => { const dd=day(k), on=!!(dd.h||{})[p.x.id], b=isBonus(p.x, dd.f); return '<td class="c"><i class="'+(on?'on':b?'na':'')+'"></i></td>'; }).join('')+
+    '<td class="r">'+(p.p==null ? '–' : p.p+' %')+'</td></tr>').join('');
+  const tot = '<tr class="tot"><td class="h">Úspěšnost dne</td>'+last.map(k => '<td>'+score(k).pct+'</td>').join('')+'<td class="r"></td></tr>';
+  $('#grid').innerHTML = '<table><thead>'+head+'</thead><tbody>'+rows+tot+'</tbody></table><p class="hint">* den v terénu: hluboká práce jen jako bonus (čárkovaný čtverec).</p>';
+}
+const render = () => { renderTop(); renderStats(); };
+
+/* ---------------- ukládání ---------------- */
+const setStatus = t => { const el=$('#status'); if(el) el.textContent = t; };
+function edit(fn){
+  const k = cur, d = JSON.parse(JSON.stringify(day(k)));
+  fn(d); days[k] = d; dirty.add(k); render();
+  clearTimeout(timer); timer = setTimeout(flush, 600);
+}
+function flush(){
+  const ks = [...dirty]; dirty.clear();
+  for(const k of ks){
+    const body = JSON.stringify(days[k]); if(saved[k] === body) continue;
+    chain = chain.then(async () => {
+      setStatus('Ukládám…');
+      const { error } = await sb.from('dn_days').upsert({ owner:UID, den:k, data:days[k], updated_at:new Date().toISOString() }, { onConflict:'owner,den' });
+      if(error) throw error;
+      saved[k] = body; if(!dirty.size) setStatus('Uloženo');
+    }).catch(e => { console.error(e); setStatus('Nepodařilo se uložit – zkusím při další změně'); dirty.add(k); });
+  }
+}
+async function load(){
+  const { data, error } = await sb.from('dn_days').select('den,data').order('den');
+  if(error) throw error;
+  for(const r of data || []){ if(dirty.has(r.den)) continue; const v = r.data && typeof r.data==='object' ? r.data : {}; days[r.den] = v; saved[r.den] = JSON.stringify(v); }
+}
+
+function bind(){
+  $('#list').addEventListener('click', e => { const b = e.target.closest('.hb'); if(!b) return; const id = b.dataset.id; edit(d => { d.h = d.h || {}; d.h[id] = !d.h[id]; if(!d.h[id]) delete d.h[id]; }); });
+  $('#fbtn').addEventListener('click', () => edit(d => { d.f = !d.f; }));
+  $('#mins').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const m = +b.dataset.m; edit(d => { d.m = d.m===m ? 0 : m; if(d.m>=60){ d.h = d.h||{}; d.h.b1 = true; } }); });
+  $('#minIn').addEventListener('change', () => { const m = Math.max(0, Math.round(+$('#minIn').value || 0)); edit(d => { d.m = m; if(m>=60){ d.h = d.h||{}; d.h.b1 = true; } }); });
+  $('#sat').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const v = +b.dataset.v; edit(d => { d.s = d.s===v ? 0 : v; }); });
+  let nt = null; $('#note').addEventListener('input', () => { clearTimeout(nt); nt = setTimeout(() => edit(d => { d.n = $('#note').value.slice(0, 2000); }), 700); });
+  const go = n => { const d = parse(cur); d.setDate(d.getDate()+n); const k = key(d); if(k > today()) return; cur = k; render(); };
+  $('#prev').addEventListener('click', () => go(-1));
+  $('#next').addEventListener('click', () => go(1));
+  $('#toToday').addEventListener('click', () => { cur = today(); render(); });
+  // po návratu do záložky: načti změny z jiného zařízení, přeskoč na dnešek, pokud se den změnil
+  let lastToday = today();
+  document.addEventListener('visibilitychange', async () => {
+    if(document.hidden || dirty.size) return;
+    if(today() !== lastToday){ if(cur === lastToday) cur = today(); lastToday = today(); }
+    try{ await load(); }catch(e){}
+    render();
+  });
+  window.addEventListener('beforeunload', () => { if(dirty.size){ clearTimeout(timer); flush(); } });
+}
+
+/* ---------------- přihlášení (stejný účet jako v todomk) ---------------- */
+function renderLogin(msg){
+  $('#app').innerHTML = `<form class="login" id="login" autocomplete="on">
+    <div><h2>Den ON/OFF</h2><p>Přihlas se stejně jako do Úkolů (todomk).</p></div>
+    <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+    <label>Heslo<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">Přihlásit</button>
+    <div class="err" id="lerr">${esc(msg||'')}</div>
+  </form>`;
+  $('#login').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    $('#lerr').textContent = 'Přihlašuji…';
+    const { error } = await sb.auth.signInWithPassword({ email:f.get('email').trim(), password:f.get('password') });
+    if(error){ $('#lerr').textContent = 'Chyba: '+error.message; return; }
+    boot();
+  };
+}
+
+async function boot(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ renderLogin(); return; }
+  UID = session.user.id;
+  shell(); setStatus('Načítám…');
+  try{ await load(); setStatus(''); }
+  catch(err){ console.error(err); setStatus('Data se nepodařilo načíst: '+(err.message||err)); }
+  render();
+}
+boot();
+</script>
+</body>
+</html>
