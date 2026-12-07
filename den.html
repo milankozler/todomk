@@ -86,6 +86,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .tag{font-size:11px; font-weight:500; padding:0 7px; border-radius:999px; background:var(--accent-soft); color:var(--accent-tx); margin-left:6px; white-space:nowrap;}
 
 /* doplňky */
+.prio{margin-bottom:14px;}
+.prio h2{display:flex; justify-content:space-between; align-items:baseline; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--tx2); margin-bottom:8px;}
+.prio h2 small{font-family:var(--mono); font-size:12px; letter-spacing:0; color:var(--muted);}
+.pr{display:flex; align-items:center; gap:10px; padding:4px 0;}
+.pr .n{flex:none; width:22px; font-family:var(--mono); font-weight:600; color:var(--muted); text-align:center;}
+.pr .box{background:none; padding:0; margin:0;}
+.pr[data-done=true] .box{background:var(--accent); border-color:var(--accent);}
+.pr[data-done=true] .box svg{opacity:1;}
+.pr[data-done=true] input{text-decoration:line-through; color:var(--muted);}
+.pr input{flex:1; height:40px; background:var(--input); border:1px solid var(--line2); border-radius:8px; padding:0 10px; font-size:16px;}
 .extra{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:14px; margin-bottom:22px;}
 .extra h2{font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--tx2); margin-bottom:10px;}
 .chips{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
@@ -138,7 +148,7 @@ tr.tot td{border-top:1.5px solid var(--text); font-family:var(--mono); font-weig
    Den ON/OFF – denní odškrtávání návyků podle knihy Soustředění ON/OFF
    (Tigchelaar & de Bos). Den v terénu = hluboká práce jen jako bonus.
    Data: Supabase tabulka dn_days (owner, den, data jsonb) – každý vidí jen svoje.
-   data = { h:{id:true}, f:bool (den v terénu), m:minuty hluboké práce, s:1–5 spokojenost, n:poznámka }
+   data = { h:{id:true}, p:[3 priority], pd:[hotovo], f:bool (den v terénu), m:minuty hluboké práce, s:1–5 spokojenost, n:poznámka }
    ===================================================================== */
 const SUPABASE_URL = 'https://ymjedsrhsbkiipnpfwlm.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InltamVkc3Joc2JraWlwbnBmd2xtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNjcwMjYsImV4cCI6MjA5ODc0MzAyNn0.rszr0ZdyWtESBp2KXmLgVnEYNn50c8XMa4x2sSXVQ9o';
@@ -192,7 +202,7 @@ function score(k){
   for(const x of H){ if(isBonus(x, d.f)){ if(h[x.id]) bonus++; } else { core++; if(h[x.id]) done++; } }
   return {core, done, bonus, pct: core ? Math.round(done/core*100) : 0, deep: !!h.b1, f: !!d.f};
 }
-const logged = k => { const d = days[k]; return !!d && (Object.values(d.h||{}).some(Boolean) || d.m>0 || d.s>0 || (d.n||'').trim()!==''); };
+const logged = k => { const d = days[k]; return !!d && (Object.values(d.h||{}).some(Boolean) || (d.p||[]).some(x => (x||'').trim()) || d.m>0 || d.s>0 || (d.n||'').trim()!==''); };
 const level = p => p>=90 ? 'Den ON' : p>=70 ? 'Silný den' : p>=40 ? 'Dobrý den' : p>0 ? 'Rozjezd' : 'Začni prvním křížkem';
 
 /* ---------------- kostra stránky ---------------- */
@@ -225,6 +235,11 @@ function shell(){
         <p><strong>Den v terénu</strong>Kontrolní den, stavba, cesty. Hluboká práce jen jako bonus.</p>
       </div>
     </div>
+  </div>
+  <div class="card prio">
+    <h2>3 hlavní úkoly dne<small id="prioN">0/3</small></h2>
+    ${[0,1,2].map(i=>`<div class="pr" data-i="${i}" data-done="false"><span class="n">${i+1}</span><input type="text" id="pr${i}" maxlength="200" placeholder="${['Nejtěžší věc – do fokusového bloku','Druhá priorita','Třetí priorita'][i]}" aria-label="Priorita ${i+1}"><button class="box" type="button" id="pd${i}" aria-label="Priorita ${i+1} hotová">${CHECK}</button></div>`).join('')}
+    <p class="hint">Když vyplníš všechny tři, odškrtne se návyk „Mám 3 hlavní úkoly dne“ samo.</p>
   </div>
   <div class="groups" id="list"></div>
   <div class="extra">
@@ -267,6 +282,12 @@ function renderTop(){
   document.querySelectorAll('#mins button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === dd.m)));
   $('#sat').innerHTML = [1,2,3,4,5].map(v => '<button type="button" data-v="'+v+'" aria-pressed="'+(dd.s===v)+'">'+v+'</button>').join('');
   if(document.activeElement !== $('#note')) $('#note').value = dd.n || '';
+  const P = dd.p || [], PD = dd.pd || [];
+  [0,1,2].forEach(i => {
+    if(document.activeElement !== $('#pr'+i)) $('#pr'+i).value = P[i] || '';
+    document.querySelector('.pr[data-i="'+i+'"]').dataset.done = String(!!PD[i]);
+  });
+  $('#prioN').textContent = [0,1,2].filter(i => PD[i] && (P[i]||'').trim()).length+'/'+[0,1,2].filter(i => (P[i]||'').trim()).length;
 }
 
 function renderStats(){
@@ -304,8 +325,8 @@ const render = () => { renderTop(); renderStats(); };
 
 /* ---------------- ukládání ---------------- */
 const setStatus = t => { const el=$('#status'); if(el) el.textContent = t; };
-function edit(fn){
-  const k = cur, d = JSON.parse(JSON.stringify(day(k)));
+function edit(fn, k = cur){
+  const d = JSON.parse(JSON.stringify(day(k)));
   fn(d); days[k] = d; dirty.add(k); render();
   clearTimeout(timer); timer = setTimeout(flush, 600);
 }
@@ -333,7 +354,15 @@ function bind(){
   $('#mins').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const m = +b.dataset.m; edit(d => { d.m = d.m===m ? 0 : m; if(d.m>=60){ d.h = d.h||{}; d.h.b1 = true; } }); });
   $('#minIn').addEventListener('change', () => { const m = Math.max(0, Math.round(+$('#minIn').value || 0)); edit(d => { d.m = m; if(m>=60){ d.h = d.h||{}; d.h.b1 = true; } }); });
   $('#sat').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const v = +b.dataset.v; edit(d => { d.s = d.s===v ? 0 : v; }); });
-  let nt = null; $('#note').addEventListener('input', () => { clearTimeout(nt); nt = setTimeout(() => edit(d => { d.n = $('#note').value.slice(0, 2000); }), 700); });
+  let nt = null; $('#note').addEventListener('input', () => { const k = cur, v = () => $('#note').value.slice(0, 2000); clearTimeout(nt); nt = setTimeout(() => { const t = v(); edit(d => { d.n = t; }, k); }, 700); });
+  [0,1,2].forEach(i => {
+    $('#pr'+i).addEventListener('input', () => edit(d => {
+      d.p = (d.p || ['','','']).slice(0,3); while(d.p.length<3) d.p.push('');
+      d.p[i] = $('#pr'+i).value.slice(0,200);
+      if(d.p.every(x => x.trim())){ d.h = d.h||{}; d.h.a2 = true; }
+    }));
+    $('#pd'+i).addEventListener('click', () => edit(d => { d.pd = (d.pd || [false,false,false]).slice(0,3); d.pd[i] = !d.pd[i]; }));
+  });
   const go = n => { const d = parse(cur); d.setDate(d.getDate()+n); const k = key(d); if(k > today()) return; cur = k; render(); };
   $('#prev').addEventListener('click', () => go(-1));
   $('#next').addEventListener('click', () => go(1));
